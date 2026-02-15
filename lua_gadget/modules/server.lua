@@ -1,9 +1,16 @@
+-- VECTRIC LUA SCRIPT
 -- Simple server module
 local server = {}
 
 -- Load required libraries
-local socket = require("socket")
-local json = require("json")
+-- Note: socket library needs to be installed system-wide or we need lua_modules
+local socket_ok, socket = pcall(require, "socket")
+if not socket_ok then
+    socket = nil  -- Socket not available, server functions will be limited
+end
+
+-- JSON is loaded by the main gadget file, we'll receive it as a parameter
+local json = nil
 
 -- Configuration
 server.CONFIG = {
@@ -880,10 +887,10 @@ local function processCommand(commandStr)
     elseif command.command_type == "execute_function" then
         -- Log execution if UI is available
         if uiManager then
-            uiManager.log("INFO", "Executing function: " .. (command.payload.function or "unknown"))
+            uiManager.log("INFO", "Executing function: " .. (command.payload["function"] or "unknown"))
         end
-        
-        -- result = executeSdkFunction(command.payload.function, command.payload.parameters)
+
+        -- result = executeSdkFunction(command.payload["function"], command.payload.parameters)
     elseif command.command_type == "query_state" then
         -- Log execution if UI is available
         if uiManager then
@@ -1086,15 +1093,21 @@ function server.getLastError()
     return lastError
 end
 
+-- Function to set the JSON module
+function server.setJson(jsonModule)
+    json = jsonModule
+    return true
+end
+
 -- Function to set the UI manager
 function server.setUiManager(ui)
     uiManager = ui
-    
+
     -- Initialize the UI with a reference to this server
     if uiManager and uiManager.initialize then
         uiManager.initialize(server)
     end
-    
+
     return true
 end
 
